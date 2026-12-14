@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ad Library Finder</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e8eaf0;--muted:#8a91a3;--accent:#4f8cff;--good:#2fbf71;--warn:#f5a524}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:22px 28px 8px}
+  h1{margin:0;font-size:20px}
+  .sub{color:var(--muted);margin-top:4px}
+  .wrap{padding:0 28px 40px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+  form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}
+  input,select{background:#0c0e12;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px}
+  input[type=text]{min-width:260px}
+  input[type=number]{width:90px}
+  .chk{flex-direction:row;align-items:center;gap:6px;padding-bottom:9px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;font-size:14px}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500;padding:7px 12px}
+  button:disabled{opacity:.5;cursor:wait}
+  .status{color:var(--muted);margin-top:12px;min-height:20px}
+  .error{color:#ff6b6b}
+  .stats{display:flex;gap:28px;flex-wrap:wrap}
+  .stat b{display:block;font-size:22px}
+  .stat span{color:var(--muted);font-size:12px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:12px;color:var(--text);background:#0c0e12}
+  .chip.on{border-color:var(--accent);background:#1a2a4a}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .tabs{display:flex;gap:6px}
+  .tab{padding:7px 14px;border-radius:8px;cursor:pointer;color:var(--muted);border:1px solid transparent}
+  .tab.on{color:var(--text);border-color:var(--line);background:#0c0e12}
+  .spacer{flex:1}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:12px;cursor:pointer;user-select:none}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .pg{display:flex;gap:8px;align-items:center}
+  .pg img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#222}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:12px}
+  .ad{background:#0c0e12;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .ad .thumb{width:100%;aspect-ratio:1/1;object-fit:cover;background:#1b1f27;display:block}
+  .ad .noimg{width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;color:var(--muted);background:#1b1f27}
+  .ad .body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .ad .meta{color:var(--muted);font-size:12px}
+  .ad .txt{white-space:pre-wrap;max-height:110px;overflow:hidden;font-size:13px}
+  .ad .links{font-size:12px;display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+  .badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:#222836;color:var(--muted);margin-right:4px}
+  .badge.long{background:#163a26;color:var(--good)}
+  .badge.vid{background:#3a2c12;color:var(--warn)}
+  .appsBox{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+  .appc{display:flex;gap:10px;align-items:center;max-width:720px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#0c0e12;min-width:260px}
+  .appc.on{border-color:var(--accent);background:#1a2a4a}
+  .appc img{width:40px;height:40px;border-radius:10px;background:#222}
+  .appc .n{font-weight:600}
+  .appc .d{color:var(--muted);font-size:12px}
+  .langs{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:12px}
+  .langs .chk{padding:0;font-size:13px;color:var(--text)}
+  .resHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .sv{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .sv:last-child{border-bottom:0}
+  .sv .t{flex:1;cursor:pointer}
+  .sv .t:hover b{color:var(--accent)}
+  .badge.new{background:#163a26;color:var(--good)}
+  .badge.stop{background:#3a1616;color:#ff6b6b}
+  .mom{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#222836;color:var(--muted);white-space:nowrap}
+  .mom.hot{background:#3a1d0c;color:#ff9a3d;font-weight:600}
+  .mom.up{background:#163a26;color:var(--good)}
+  .mom.down{background:#3a1616;color:#ff6b6b}
+  .selbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#0c0e12;position:sticky;top:0;z-index:5}
+  .ad{position:relative}
+  .ad .pick{position:absolute;top:8px;left:8px;width:22px;height:22px;accent-color:var(--accent);cursor:pointer;z-index:2}
+  .ad.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+  .catPanel{margin-top:12px}
+  .catList{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;margin-top:8px}
+  .catList .chk{padding:0;font-size:13px;color:var(--text)}
+  .bar{height:6px;background:#0c0e12;border-radius:6px;margin:10px 0;overflow:hidden}
+  .bar div{height:100%;background:var(--accent);width:0;transition:width .5s}
+  .hidden{display:none}
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Ad Library Finder</h1>
+  <div class="sub">Type an app name to see every ad, on any Facebook page, that sends people to that app. Or switch to keyword search.</div>
+</header>
+<div class="wrap">
+  <div class="card">
+    <form id="f">
+      <label>Search type
+        <select id="mode">
+          <option value="app" selected>App ads (find by app)</option>
+          <option value="category">Category (top apps)</option>
+          <option value="keyword">Keyword search</option>
+        </select>
+      </label>
+      <label class="catOnly hidden">Scan depth
+        <select id="depth">
+          <option value="quick" selected>Quick count (brand name, fast)</option>
+          <option value="full">Full (languages + page scan, slow)</option>
+        </select>
+      </label>
+      <label class="catOnly hidden">Chart
+        <select id="chart">
+          <option value="topselling_free" selected>Top free</option>
+          <option value="topgrossing">Top grossing</option>
+          <option value="topselling_paid">Top paid</option>
+        </select>
+      </label>
+      <label class="catOnly hidden">Top apps
+        <input type="number" id="topN" value="50" min="1" max="100">
+      </label>
+      <label class="qField"><span id="qLabel">App names or Play Store links (separate with commas)</span>
+        <input type="text" id="q" placeholder="e.g. crafto, kutumb" autofocus style="min-width:320px">
+      </label>
+      <label>Country
+        <select id="country">
+          <option value="IN" selected>India</option><option value="US">United States</option>
+          <option value="GB">United Kingdom</option><option value="AE">UAE</option>
+          <option value="SA">Saudi Arabia</option><option value="ID">Indonesia</option>
+          <option value="BR">Brazil</option><option value="DE">Germany</option>
+          <option value="ALL">All countries</option>
+        </select>
+      </label>
+      <label>Ads
+        <select id="adStatus"><option value="active" selected>Active only</option><option value="all">Active + inactive</option></select>
+      </label>
+      <label class="kwOnly hidden">Match
+        <select id="match"><option value="any">Any words</option><option value="exact">Exact phrase</option></select>
+      </label>
+      <label><span id="maxLabel">Ads to check per search</span>
+        <input type="number" id="max" value="200" min="10" max="1000" step="10">
+      </label>
+      <label class="appOnlyField">Pages to scan per app
+        <input type="number" id="maxPages" value="10" min="0" max="50">
+      </label>
+      <label class="chk"><input type="checkbox" id="show"> Show browser</label>
+      <button id="go" type="submit">Search</button>
+    </form>
+    <div class="catOnly hidden catPanel">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:13px">Play Store categories</b>
+        <button type="button" class="ghost" id="catAll">Select all</button>
+        <button type="button" class="ghost" id="catApps">All apps (no games)</button>
+        <button type="button" class="ghost" id="catNone">Clear</button>
+        <span class="muted" id="catInfo" style="font-size:12px"></span>
+      </div>
+      <div id="catList" class="catList"></div>
+    </div>
+    <div class="appOnlyField langs">
+      <span class="muted" style="font-size:12px">Also search the app name in:</span>
+      <label class="chk"><input type="checkbox" value="hi" checked> Hindi</label>
+      <label class="chk"><input type="checkbox" value="mr" checked> Marathi</label>
+      <label class="chk"><input type="checkbox" value="gu" checked> Gujarati</label>
+      <label class="chk"><input type="checkbox" value="kn" checked> Kannada</label>
+      <label class="chk"><input type="checkbox" value="ta" checked> Tamil</label>
+      <label class="chk"><input type="checkbox" value="te" checked> Telugu</label>
+      <label class="chk"><input type="checkbox" value="or" checked> Odia</label>
+      <label class="chk"><input type="checkbox" value="as" checked> Assamese</label>
+      <label class="chk"><input type="checkbox" value="bn" checked> Bengali</label>
+      <label class="chk"><input type="checkbox" value="ml"> Malayalam</label>
+      <label class="chk"><input type="checkbox" value="pa"> Punjabi</label>
+    </div>
+    <div class="muted appOnlyField qField" style="font-size:12px;margin-top:10px">Tip: add extra search words or your own page IDs after a <b>|</b> &nbsp;e.g. <code>ShareChat | शेयर चैट | 1234567890</code>. Separate different apps with commas.</div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card hidden" id="batchCard">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <b id="batchTitle">Category scan running</b>
+      <span class="muted" id="batchMeta"></span>
+      <div class="spacer"></div>
+      <button class="ghost" id="batchStop">■ Stop</button>
+    </div>
+    <div class="bar"><div id="batchBar"></div></div>
+    <div class="muted" id="batchMsg" style="font-size:13px"></div>
+    <div class="error" id="batchErr" style="font-size:13px;margin-top:6px"></div>
+  </div>
+
+  <div class="card hidden" id="ovCard">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <b>Who's doubling down · all categories</b>
+      <span class="muted" id="ovMeta" style="font-size:12px"></span>
+      <div class="spacer"></div>
+      <button class="ghost" id="ovRefresh">↻ Refresh all categories</button>
+    </div>
+    <div class="toolbar">
+      <select id="ovMom">
+        <option value="hot" selected>Doubling down only</option>
+        <option value="up">Doubling down + Growing</option>
+        <option value="all">All apps</option>
+        <option value="down">Pulling back</option>
+      </select>
+      <select id="ovCat"><option value="">All categories</option></select>
+      <select id="ovSort">
+        <option value="momentum">Sort: momentum</option>
+        <option value="l7">Sort: launched last 7 days</option>
+        <option value="change">Sort: biggest increase</option>
+        <option value="ads">Sort: most active ads</option>
+      </select>
+      <input type="text" id="ovFind" placeholder="Find app…" style="min-width:180px">
+      <span class="muted" id="ovCount" style="font-size:12px"></span>
+      <div class="spacer"></div>
+      <button class="ghost" id="ovCsv">Download CSV</button>
+    </div>
+    <div id="ovTable" style="max-height:640px;overflow:auto"></div>
+  </div>
+
+  <div class="card hidden" id="savedCard">
+    <div style="display:flex;align-items:center;gap:10px"><b>Saved searches</b><span class="muted" style="font-size:12px">Click to open instantly · Refresh to check for new ads</span></div>
+    <div id="savedList"></div>
+  </div>
+
+  <div class="card hidden" id="results">
+    <div class="resHead">
+      <div><b id="resTitle"></b> <span class="muted" id="resWhen"></span></div>
+      <button class="ghost" id="refreshBtn">↻ Refresh (check for new ads)</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sAds">0</b><span>ads collected</span></div>
+      <div class="stat"><b id="sPages">0</b><span>pages</span></div>
+      <div class="stat"><b id="sShown">0</b><span>ads after filters</span></div>
+      <div class="stat"><b id="sTotal">–</b><span>results Meta reports</span></div>
+      <div class="stat histStat"><b id="sNew" style="color:var(--good)">0</b><span>new since last check</span></div>
+      <div class="stat histStat"><b id="sStopped" style="color:#ff6b6b">0</b><span>stopped since last check</span></div>
+    </div>
+    <div class="appsBox" id="appsBox"></div>
+    <div id="errBox" class="error" style="margin-top:10px"></div>
+    <div style="margin-top:14px" class="muted" id="storeLabel">App store links found in the ads (click one to keep only that app's ads):</div>
+    <div class="chips" id="chips"></div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <div class="tab appsTab hidden" data-tab="apps">Apps</div>
+        <div class="tab on" data-tab="pages">Pages</div>
+        <div class="tab" data-tab="ads">Ads</div>
+        <div class="tab stoppedTab hidden" data-tab="stopped">Stopped</div>
+      </div>
+      <input type="text" id="filter" placeholder="Filter: landing link, page name or ad text contains…" style="min-width:240px">
+      <label class="chk" style="padding:0"><input type="checkbox" id="appOnly"> App-store ads only</label>
+      <label class="chk newOnlyWrap" style="padding:0"><input type="checkbox" id="newOnly"> New ads only</label>
+      <select id="sort">
+        <option value="days">Longest running first</option>
+        <option value="newest">Newest first</option>
+        <option value="page">Page name</option>
+      </select>
+      <div class="spacer"></div>
+      <a id="openFb" target="_blank" rel="noopener">Open this search on Facebook ↗</a>
+      <button class="ghost" id="csvAppsBtn">Download apps CSV</button>
+      <button class="ghost" id="csvPages">Download pages CSV</button>
+      <button class="ghost" id="csvAds">Download ads CSV</button>
+    </div>
+
+    <div id="appsView" class="hidden"></div>
+    <div id="pagesView"></div>
+    <div id="selBar" class="selbar hidden">
+      <button class="ghost" id="selAll">Select all shown</button>
+      <button class="ghost" id="selNone">Clear</button>
+      <span class="muted" id="selCount">0 selected</span>
+      <label class="chk" style="padding:0"><input type="checkbox" id="dlVideos" checked> Videos</label>
+      <label class="chk" style="padding:0"><input type="checkbox" id="dlImages" checked> Images</label>
+      <button id="dlBtn">⬇ Download selected</button>
+      <span class="muted" id="dlStatus"></span>
+    </div>
+    <div id="adsView" class="hidden"></div>
+    <div id="stoppedView" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const SEL = new Set();
+let DATA = null, storeFilter = null, appFilter = null, tab = "pages";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const libPageUrl = (pid) => {
+  const c = $("#country").value;
+  return `https://www.facebook.com/ads/library/?active_status=${$("#adStatus").value}&ad_type=all&country=${c}&search_type=page&view_all_page_id=${pid}`;
+};
+const storeName = id => id.startsWith("android:") ? "Play Store · " + id.slice(8) : "App Store · id" + id.slice(4);
+
+function applyMode() {
+  const mode = $("#mode").value, cat = mode === "category";
+  const app = mode !== "keyword";
+  document.querySelectorAll(".catOnly").forEach(el => el.classList.toggle("hidden", !cat));
+  document.querySelectorAll(".qField").forEach(el => el.classList.toggle("hidden", cat));
+  document.querySelectorAll(".kwOnly").forEach(el => el.classList.toggle("hidden", app));
+  document.querySelectorAll(".appOnlyField").forEach(el => el.classList.toggle("hidden", !app));
+  $("#qLabel").textContent = app ? "App names or Play Store links (separate with commas)" : "Keyword, Page ID, or Ad Library link";
+  $("#q").placeholder = app ? "e.g. crafto, kutumb" : "e.g. festival poster";
+  $("#maxLabel").textContent = app ? "Ads to check per search" : "Max ads";
+}
+function applyDepth() {
+  const quickCat = $("#mode").value === "category" && $("#depth").value === "quick";
+  if ($("#mode").value === "category") document.querySelectorAll(".qField").forEach(el => el.classList.add("hidden"));
+  document.querySelectorAll(".langs, .appOnlyField:has(#maxPages)").forEach(el => el.classList.toggle("hidden", quickCat || $("#mode").value === "keyword"));
+}
+$("#mode").addEventListener("change", () => { applyMode(); applyDepth(); });
+$("#depth").addEventListener("change", applyDepth);
+applyMode(); applyDepth();
+let CATS = {};
+const selCats = () => [...document.querySelectorAll("#catList input:checked")].map(x => x.value);
+function updCats() {
+  const n = selCats().length, top = +$("#topN").value || 50;
+  const per = $("#depth").value === "quick" ? 0.4 : 8;  // minutes per app (rough)
+  const mins = n * top * per;
+  $("#catInfo").textContent = n ? `${n} selected · up to ${n * top} apps · roughly ${mins < 90 ? Math.round(mins) + " min" : (mins / 60).toFixed(1) + " hours"}` : "none selected";
+}
+fetch("/api/categories").then(r => r.json()).then(c => {
+  CATS = c;
+  $("#catList").innerHTML = Object.entries(c).map(([k, v]) => `<label class="chk"><input type="checkbox" value="${k}" ${k === "DATING" ? "checked" : ""}> ${esc(v)}</label>`).join("");
+  document.querySelectorAll("#catList input").forEach(x => x.onchange = updCats);
+  updCats();
+}).finally(() => { loadSaved(true); loadOverview(); checkBatch(); });
+$("#catAll").onclick = () => { document.querySelectorAll("#catList input").forEach(x => x.checked = true); updCats(); };
+$("#catApps").onclick = () => { document.querySelectorAll("#catList input").forEach(x => x.checked = !x.value.startsWith("GAME")); updCats(); };
+$("#catNone").onclick = () => { document.querySelectorAll("#catList input").forEach(x => x.checked = false); updCats(); };
+["#topN", "#depth"].forEach(s => $(s).addEventListener("input", updCats));
+
+// ---- background category scan ----
+let batchPoll = null;
+async function startBatch(p) {
+  const cats = String(p.category || "").split(",").filter(Boolean);
+  if (!cats.length) { $("#status").textContent = "Pick at least one category."; return; }
+  const body = {categories: cats, chart: p.chart, top_n: +p.top_n, country: p.country, status: p.status,
+    max_ads: +p.max_ads, max_pages: +p.max_pages, langs: p.langs, depth: p.depth, show_browser: p.show_browser};
+  const r = await fetch("/api/batch", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok || j.error) { $("#status").innerHTML = `<span class="error">${esc(j.error || r.statusText)}</span>`; return; }
+  $("#status").textContent = `Started scanning ${cats.length} categor${cats.length === 1 ? "y" : "ies"} in the background. You can close this tab; results save as each category finishes.`;
+  checkBatch();
+}
+async function checkBatch() {
+  let j;
+  try { j = await (await fetch("/api/batch")).json(); } catch { return; }
+  const show = j.running || (j.finished && Date.now() / 1000 - j.finished < 3600 && j.categories.length);
+  $("#batchCard").classList.toggle("hidden", !show);
+  $("#go").disabled = j.running;
+  if (show) {
+    const n = j.categories.length, d = j.done.length;
+    $("#batchTitle").textContent = j.running ? (j.stop ? "Stopping after the current app…" : "Category scan running") : `Category scan finished · ${d}/${n} categories saved`;
+    $("#batchMeta").textContent = `${d}/${n} categories done · started ${new Date(j.started * 1000).toLocaleTimeString()}` +
+      (j.params && j.params.top_n ? ` · top ${j.params.top_n} · ${j.params.depth === "full" ? "full" : "quick"} scan` : "");
+    $("#batchBar").style.width = (n ? 100 * d / n : 0) + "%";
+    $("#batchMsg").textContent = j.running ? (j.msg || "Working…") : (j.done.length ? "Done: " + j.done.map(c => CATS[c] || c).join(", ") : "");
+    $("#batchErr").textContent = (j.errors || []).join("  ·  ");
+    $("#batchStop").classList.toggle("hidden", !j.running);
+  }
+  // refresh lists when categories finish
+  if (checkBatch.lastDone !== j.done.length) { checkBatch.lastDone = j.done.length; loadSaved(); loadOverview(); }
+  clearTimeout(batchPoll);
+  if (j.running) batchPoll = setTimeout(checkBatch, 2500);
+  else if (checkBatch.wasRunning) {
+    checkBatch.wasRunning = false; $("#go").disabled = false;
+    if (j.saved_ids.length === 1) {           // one category: open it, ranked by who's doubling down
+      window.APPSORT = "momentum";
+      openSaved(j.saved_ids[0]).then(() => $("#results").scrollIntoView({behavior: "smooth"}));
+      $("#ovCat").value = j.categories[0]; renderOverview();
+    }
+  }
+  if (j.running) checkBatch.wasRunning = true;
+}
+$("#batchStop").onclick = async () => { await fetch("/api/batch/stop", {method: "POST"}); checkBatch(); };
+
+// ---- overview ----
+let OV = null;
+async function loadOverview() {
+  try { OV = await (await fetch("/api/overview")).json(); } catch { return; }
+  $("#ovCard").classList.toggle("hidden", !OV.rows.length);
+  const cur = $("#ovCat").value;
+  $("#ovCat").innerHTML = `<option value="">All categories (${OV.categories.length})</option>` +
+    OV.categories.map(c => `<option value="${c.category}">${esc(c.name)} · ${c.checks} check${c.checks === 1 ? "" : "s"}</option>`).join("");
+  $("#ovCat").value = cur;
+  const last = Math.max(0, ...OV.categories.map(c => c.saved_at));
+  $("#ovMeta").textContent = OV.categories.length ? `${OV.categories.length} categories · ${OV.rows.length} apps · last scan ${ago(last)}` : "";
+  renderOverview();
+}
+const MOMR = {"Doubling down": 4, "Growing": 3, "Steady": 2, "Old ads only": 1, "Pulling back": 0, "No ads": -1};
+const MOMC = {"Doubling down": "hot", "Growing": "up", "Pulling back": "down"};
+function ovRows() {
+  if (!OV) return [];
+  const m = $("#ovMom").value, c = $("#ovCat").value, f = $("#ovFind").value.trim().toLowerCase(), s = $("#ovSort").value;
+  let rows = OV.rows.filter(r =>
+    (m === "all" || (m === "hot" && r.momentum === "Doubling down") || (m === "up" && MOMR[r.momentum] >= 3) || (m === "down" && r.momentum === "Pulling back")) &&
+    (!c || r.category === c) && (!f || (r.app + " " + (r.package || "")).toLowerCase().includes(f)));
+  rows.sort((a, b) => s === "ads" ? b.ads - a.ads : s === "l7" ? b.l7 - a.l7 :
+    s === "change" ? (b.change ?? -1e9) - (a.change ?? -1e9) :
+    (MOMR[b.momentum] - MOMR[a.momentum]) || ((b.change ?? 0) - (a.change ?? 0)) || (b.l7 - a.l7) || (b.ads - a.ads));
+  return rows;
+}
+function renderOverview() {
+  const rows = ovRows();
+  $("#ovCount").textContent = `${rows.length} apps`;
+  const spark = vals => {
+    if (!vals || vals.length < 2) return '<span class="muted">–</span>';
+    const max = Math.max(...vals, 1), w = 70, h = 20;
+    return `<svg width="${w}" height="${h}"><polyline points="${vals.map((v, i) => `${(i * w / (vals.length - 1)).toFixed(1)},${(h - 2 - v / max * (h - 4)).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>`;
+  };
+  $("#ovTable").innerHTML = rows.length ? `<table><thead><tr><th>Category</th><th>Rank</th><th>App</th><th>Momentum</th><th>Active app ads</th><th>Launched 7d</th><th>Launched 30d</th><th>Change since last check</th><th>Trend</th><th>Pages</th><th></th></tr></thead><tbody>${rows.map(r => `<tr>
+    <td class="muted">${esc(r.category_name)}</td><td>#${r.rank ?? "–"}</td>
+    <td><div class="pg">${r.icon ? `<img src="${esc(r.icon)}" referrerpolicy="no-referrer" style="border-radius:8px">` : ""}<div><b>${esc(r.app)}</b><div class="muted" style="font-size:12px">${esc(r.package || "")}</div></div></div></td>
+    <td><span class="mom ${MOMC[r.momentum] || ""}">${esc(r.momentum)}</span></td>
+    <td><b>${r.ads}${r.capped ? "+" : ""}</b></td>
+    <td>${r.l7}${r.ads ? ` <span class="muted">(${Math.round(100 * r.l7 / r.ads)}%)</span>` : ""}</td><td>${r.l30}</td>
+    <td>${r.change == null ? '<span class="muted">first check</span>' : `<span style="color:${r.change > 0 ? "var(--good)" : r.change < 0 ? "#ff6b6b" : "var(--muted)"}">${r.change > 0 ? "+" : ""}${r.change}${r.prev ? ` (${r.change > 0 ? "+" : ""}${Math.round(100 * r.change / r.prev)}%)` : ""}</span>`}</td>
+    <td>${spark(r.trend)}</td><td>${r.pages ?? ""}</td>
+    <td><a href="#" class="ovOpen" data-id="${r.search_id}" data-app="${esc(r.app)}">See ads</a></td></tr>`).join("")}</tbody></table>`
+    : `<div class="muted" style="padding:14px 0">No apps match this filter yet.${$("#ovMom").value === "hot" ? " Try “Doubling down + Growing” or “All apps”. After your next weekly refresh, changes over time will show here too." : ""}</div>`;
+  document.querySelectorAll(".ovOpen").forEach(a => a.onclick = async ev => {
+    ev.preventDefault(); await openSaved(a.dataset.id); appFilter = a.dataset.app; tab = "ads";
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === "ads")); render();
+    $("#results").scrollIntoView({behavior: "smooth"}); });
+}
+["#ovMom", "#ovCat", "#ovSort", "#ovFind"].forEach(s => $(s).addEventListener("input", renderOverview));
+$("#ovRefresh").onclick = () => {
+  if (!OV || !OV.categories.length) return;
+  const p0 = OV.categories[0].params || {};
+  const p = {...p0, category: OV.categories.map(c => c.category).join(","), show_browser: $("#show").checked};
+  if (!confirm(`Re-scan all ${OV.categories.length} categories with the same settings (top ${p.top_n}, ${p.depth === "full" ? "full" : "quick"} scan)?`)) return;
+  startBatch(p);
+};
+$("#ovCsv").onclick = () => download("doubling_down_overview.csv", csv(ovRows(), [
+  ["Category", r => r.category_name], ["Chart rank", r => r.rank], ["App", r => r.app], ["Package", r => r.package],
+  ["Momentum", r => r.momentum], ["Active app ads", r => r.ads + (r.capped ? "+" : "")], ["Launched last 7 days", r => r.l7],
+  ["Launched last 30 days", r => r.l30], ["Active ads at previous check", r => r.prev ?? ""], ["Change", r => r.change ?? ""],
+  ["Pages", r => r.pages], ["Play Store", r => r.play_url]]));
+
+function formParams() {
+  return {
+    q: $("#q").value, mode: $("#mode").value, category: selCats().join(","), depth: $("#depth").value, chart: $("#chart").value, top_n: $("#topN").value, langs: [...document.querySelectorAll(".langs input:checked")].map(x => x.value).join(","), max_pages: $("#maxPages").value, country: $("#country").value, status: $("#adStatus").value,
+    match: $("#match").value, max_ads: $("#max").value, show_browser: $("#show").checked
+  };
+}
+function fillForm(p) {
+  if (!p) return;
+  $("#mode").value = p.mode || "app"; applyMode();
+  if (p.depth) $("#depth").value = p.depth;
+  applyDepth();
+  if (p.q != null) $("#q").value = p.q;
+  if (p.category) { const C = String(p.category).split(","); document.querySelectorAll("#catList input").forEach(x => x.checked = C.includes(x.value)); updCats(); }
+  if (p.depth) $("#depth").value = p.depth;
+  if (p.chart) $("#chart").value = p.chart;
+  if (p.top_n) $("#topN").value = p.top_n;
+  if (p.country) $("#country").value = p.country;
+  if (p.status) $("#adStatus").value = p.status;
+  if (p.match) $("#match").value = p.match;
+  if (p.max_ads) $("#max").value = p.max_ads;
+  if (p.max_pages != null) $("#maxPages").value = p.max_pages;
+  if (p.langs != null) { const L = String(p.langs).split(","); document.querySelectorAll(".langs input").forEach(x => x.checked = L.includes(x.value)); }
+}
+$("#f").addEventListener("submit", e => { e.preventDefault(); runSearch(formParams()); });
+
+async function runSearch(p) {
+  if (p.mode === "category") return startBatch(p);
+  const params = new URLSearchParams(p);
+  if (p.mode !== "category" && !String(p.q || "").trim()) { $("#status").textContent = "Type an app name first."; return; }
+  $("#go").disabled = true; $("#refreshBtn").disabled = true;
+  window.scrollTo({top: 0, behavior: "smooth"});
+  const t0 = Date.now();
+  let prog = "Starting…";
+  const poll = setInterval(async () => { try { const r = await fetch("/api/progress"); prog = (await r.json()).msg || prog; } catch {} }, 1500);
+  const m = p.mode;
+  const hint = m === "category" ? `scanning ${p.top_n} apps, roughly 2–15 minutes per app depending on languages and pages`
+    : m === "app" ? "app mode searches every language and scans pages, usually 5–15 minutes per app" : "usually 20–90 seconds";
+  const tick = setInterval(() => $("#status").textContent =
+    `${prog}  ·  ${Math.round((Date.now()-t0)/1000)}s (${hint})`, 500);
+  try {
+    const r = await fetch("/api/search?" + params);
+    const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+    showData(j);
+    if (j.category) { tab = "apps"; document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === "apps")); }
+    let msg = `Done in ${j.seconds}s.`;
+    if (!j.ads.length) msg += j.mode === "app" ? " No ads linking to this app were found." : " No ads found." + (j.debug_folder ? ` Debug files saved in: ${j.debug_folder}` : "");
+    else if (j.ads[0].partial) msg += " Only ad IDs could be read (Facebook changed its page). Send the debug folder to get it fixed.";
+    if (j.previous_check) msg += ` ${j.ads.filter(a => a.is_new).length} new ads, ${(j.stopped || []).length} stopped since the last check.`;
+    $("#status").innerHTML = esc(msg);
+    render(); loadSaved();
+  } catch (err) {
+    $("#status").innerHTML = `<span class="error">${esc(err.message)}</span>`;
+  } finally {
+    clearInterval(tick); clearInterval(poll); $("#go").disabled = false; $("#refreshBtn").disabled = false;
+  }
+}
+
+function updSel() {
+  const n = DATA ? DATA.ads.filter(a => SEL.has(a.ad_id)).length : 0;
+  $("#selCount").textContent = `${n} selected`;
+  $("#dlBtn").disabled = !n;
+}
+$("#selNone").onclick = () => { SEL.clear(); render(); };
+$("#dlBtn").onclick = async () => {
+  const items = DATA.ads.filter(a => SEL.has(a.ad_id)).map(a => ({
+    ad_id: a.ad_id, app: a.app || "", page_name: a.page_name, start_date: a.start_date, days_running: a.days_running,
+    title: a.title, text: a.text, cta: a.cta, links: a.links,
+    videos: (a.videos || []).map(v => v.url).filter(Boolean), images: a.images || []}));
+  const nv = items.reduce((s, i) => s + i.videos.length, 0);
+  $("#dlBtn").disabled = true;
+  let prog = "";
+  const poll = setInterval(async () => { try { prog = (await (await fetch("/api/progress")).json()).msg || prog; $("#dlStatus").textContent = prog || "Preparing…"; } catch {} }, 1000);
+  $("#dlStatus").textContent = `Preparing ${items.length} ads (${nv} videos)…`;
+  try {
+    const r = await fetch("/api/download", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({items, videos: $("#dlVideos").checked, images: $("#dlImages").checked})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || r.statusText); }
+    const blob = await r.blob();
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="?([^";]+)/)?.[1] || "ad_creatives.zip";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    const failed = +r.headers.get("X-Failed") || 0;
+    $("#dlStatus").textContent = `Saved ${name} (${r.headers.get("X-Downloaded")} files${failed ? `, ${failed} failed — links may have expired, click Refresh and try again` : ""}).`;
+  } catch (e) {
+    $("#dlStatus").innerHTML = `<span class="error">${esc(e.message)}</span>`;
+  } finally { clearInterval(poll); updSel(); }
+};
+
+function showData(j) {
+  if (!DATA || DATA.search_id !== j.search_id) SEL.clear();
+  DATA = j; storeFilter = null; appFilter = null;
+  if (j.params) fillForm(j.params);
+}
+const ago = ts => {
+  if (!ts) return "";
+  const s = Date.now() / 1000 - ts;
+  return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : Math.round(s / 86400) + " days ago";
+};
+async function loadSaved(openLatest) {
+  let items = [];
+  try { items = await (await fetch("/api/history")).json(); } catch {}
+  $("#savedCard").classList.toggle("hidden", !items.length);
+  $("#savedList").innerHTML = items.map(x => `<div class="sv">
+    <div class="t" data-id="${x.id}"><b>${esc(x.title)}</b>
+      <span class="muted" style="font-size:12px"> · ${esc({app: "App ads", category: "Category", keyword: "Keyword"}[x.mode] || x.mode)} · ${esc(x.country)} · updated ${ago(x.saved_at)}</span></div>
+    <span class="badge">${x.ads} ads</span>
+    ${x.new ? `<span class="badge new">+${x.new} new</span>` : ""}${x.stopped ? `<span class="badge stop">${x.stopped} stopped</span>` : ""}
+    <button class="ghost" data-refresh="${x.id}">↻ Refresh</button>
+    <button class="ghost" data-del="${x.id}" title="Delete">✕</button></div>`).join("");
+  document.querySelectorAll(".sv .t").forEach(el => el.onclick = () => openSaved(el.dataset.id));
+  document.querySelectorAll("[data-refresh]").forEach(b => b.onclick = async () => {
+    const it = items.find(i => i.id === b.dataset.refresh); fillForm(it.params); runSearch(formParams()); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this saved search?")) return;
+    await fetch("/api/history/" + b.dataset.del, {method: "DELETE"}); loadSaved(); });
+  if (openLatest && items.length && !DATA) openSaved(items[0].id);
+}
+async function openSaved(id) {
+  const j = await (await fetch("/api/history/" + id)).json();
+  if (j.error) return;
+  showData(j);
+  tab = j.category ? "apps" : "pages";
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+  $("#status").textContent = `Opened saved results from ${new Date(j.saved_at * 1000).toLocaleString()}. Click Refresh to check for new ads.`;
+  render();
+}
+$("#refreshBtn").onclick = () => { if (DATA?.params) { fillForm(DATA.params); runSearch(formParams()); } };
+
+function filteredAds() {
+  if (!DATA) return [];
+  const f = $("#filter").value.trim().toLowerCase();
+  const appOnly = $("#appOnly").checked;
+  let ads = DATA.ads.filter(a => {
+    if (storeFilter && !(a.store_ids || []).includes(storeFilter)) return false;
+    if (appFilter && a.app !== appFilter) return false;
+    if ($("#newOnly").checked && !a.is_new) return false;
+    if (appOnly && !(a.store_ids || []).length) return false;
+    if (f) {
+      const hay = [a.page_name, a.text, a.title, a.caption, ...(a.links || [])].join(" ").toLowerCase();
+      if (!hay.includes(f)) return false;
+    }
+    return true;
+  });
+  const s = $("#sort").value;
+  ads.sort((a, b) =>
+    s === "days" ? (b.days_running ?? -1) - (a.days_running ?? -1) :
+    s === "newest" ? (a.days_running ?? 1e9) - (b.days_running ?? 1e9) :
+    (a.page_name || "").localeCompare(b.page_name || ""));
+  return ads;
+}
+
+function groupPages(ads) {
+  const m = new Map();
+  for (const a of ads) {
+    const k = a.page_id || a.page_name;
+    if (!m.has(k)) m.set(k, {page_id: a.page_id, page_name: a.page_name, page_url: a.page_url,
+      page_picture: a.page_picture, page_likes: a.page_likes, ads: 0, versions: 0,
+      oldest: null, longest: 0, platforms: new Set(), stores: new Set(), domains: new Set(), apps: new Set()});
+    const p = m.get(k);
+    p.ads++; p.versions += a.versions || 1;
+    if (a.start_date && (!p.oldest || a.start_date < p.oldest)) p.oldest = a.start_date;
+    p.longest = Math.max(p.longest, a.days_running || 0);
+    (a.platforms || []).forEach(x => p.platforms.add(x.toLowerCase()));
+    (a.store_ids || []).forEach(x => p.stores.add(x));
+    if (a.app) p.apps.add(a.app);
+    (a.links || []).forEach(u => { try { p.domains.add(new URL(u).hostname.replace(/^www\./, "")); } catch {} });
+  }
+  return [...m.values()].sort((a, b) => b.ads - a.ads);
+}
+
+function render() {
+  if (!DATA) return;
+  $("#results").classList.remove("hidden");
+  $("#resTitle").textContent = DATA.title || DATA.query || "";
+  $("#resWhen").textContent = DATA.saved_at ? `· last checked ${ago(DATA.saved_at)}${DATA.previous_check ? ` · previous check ${ago(DATA.previous_check)}` : ""}` : "";
+  $("#refreshBtn").classList.toggle("hidden", !DATA.params);
+  const hasHist = !!DATA.previous_check;
+  document.querySelectorAll(".histStat").forEach(el => el.classList.toggle("hidden", !hasHist));
+  $("#sNew").textContent = DATA.ads.filter(a => a.is_new).length;
+  $("#sStopped").textContent = (DATA.stopped || []).length;
+  document.querySelector(".stoppedTab").classList.toggle("hidden", !(DATA.stopped || []).length);
+  document.querySelector(".newOnlyWrap").classList.toggle("hidden", !hasHist);
+  if (tab === "stopped" && !(DATA.stopped || []).length) tab = "pages";
+  $("#openFb").href = DATA.ad_library_search_url;
+
+  // app cards (app mode)
+  const isApp = DATA.mode === "app";
+  $("#errBox").textContent = (DATA.errors || []).join("  ·  ");
+  $("#appsBox").innerHTML = isApp && !DATA.category ? (DATA.apps || []).map(x => {
+    const a = x.app;
+    const ids = [a.android_id && ("Android: " + a.android_id), a.ios_id && ("iOS: id" + a.ios_id)].filter(Boolean).join(" · ");
+    return `<div class="appc ${appFilter === a.name ? "on" : ""}" data-name="${esc(a.name)}">
+      ${a.icon ? `<img src="${esc(a.icon)}" referrerpolicy="no-referrer">` : ""}
+      <div><div class="n">${esc(a.name)}</div>
+      <div class="d">${x.ad_count} app ads · ${x.pages_found} pages · ${x.pages_scanned} pages scanned${x.remembered_pages ? ` (${x.remembered_pages} remembered)` : ""}</div>
+      <div class="d">Searched: ${(x.searched || []).map(s => `“${esc(s.word)}” ${s.app_ads}/${s.ads_checked}`).join(" · ")}</div>
+      ${!x.ad_count && (x.other_links || []).length ? `<div class="d">Ads found linked elsewhere: ${x.other_links.map(([d, n]) => esc(d) + " (" + n + ")").join(", ")}</div>` : ""}
+      <div class="d">${esc(ids)} ${a.play_url ? `· <a href="${esc(a.play_url)}" target="_blank" rel="noopener">Play ↗</a>` : ""} ${a.ios_url ? `· <a href="${esc(a.ios_url)}" target="_blank" rel="noopener">App Store ↗</a>` : ""}</div></div></div>`;
+  }).join("") : "";
+  document.querySelectorAll(".appc").forEach(c => c.onclick = ev => {
+    if (ev.target.tagName === "A") return;
+    appFilter = appFilter === c.dataset.name ? null : c.dataset.name; render(); });
+  $("#openFb").classList.toggle("hidden", isApp);
+
+  // store chips (keyword mode only)
+  const counts = {};
+  DATA.ads.forEach(a => (a.store_ids || []).forEach(s => counts[s] = (counts[s] || 0) + 1));
+  const chips = isApp ? [] : Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  $("#storeLabel").classList.toggle("hidden", !chips.length);
+  $("#chips").innerHTML = chips.map(([id, n]) =>
+    `<span class="chip ${storeFilter === id ? "on" : ""}" data-id="${esc(id)}">${esc(storeName(id))} · ${n} ads</span>`).join("");
+  document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    storeFilter = storeFilter === c.dataset.id ? null : c.dataset.id; render(); });
+
+  const ads = filteredAds();
+  const pages = groupPages(ads);
+  $("#sAds").textContent = DATA.ads.length;
+  $("#sPages").textContent = groupPages(DATA.ads).length;
+  $("#sShown").textContent = ads.length;
+  $("#sTotal").textContent = DATA.total_reported ?? "–";
+  $("#sTotal").parentElement.classList.toggle("hidden", isApp);
+  $("#appOnly").parentElement.classList.toggle("hidden", isApp);
+
+  $("#pagesView").innerHTML = `<table><thead><tr>
+      <th>Page</th>${isApp ? "<th>App</th>" : ""}<th>Ads</th><th>Longest running</th><th>Running since</th><th>Platforms</th><th>Landing domains / apps</th><th>Links</th>
+    </tr></thead><tbody>${pages.map(p => `<tr>
+      <td><div class="pg">${p.page_picture ? `<img src="${esc(p.page_picture)}" referrerpolicy="no-referrer">` : ""}
+        <div><b>${esc(p.page_name)}</b>${p.page_likes ? `<div class="muted" style="font-size:12px">${Number(p.page_likes).toLocaleString()} likes</div>` : ""}</div></div></td>
+      ${isApp ? `<td>${esc([...p.apps].join(", "))}</td>` : ""}
+      <td>${p.ads}${p.versions > p.ads ? ` <span class="muted">(${p.versions} versions)</span>` : ""}</td>
+      <td>${p.longest ? p.longest + " days" : "–"}</td>
+      <td>${esc(p.oldest || "–")}</td>
+      <td class="muted">${esc([...p.platforms].join(", "))}</td>
+      <td class="muted" style="max-width:280px">${esc([...p.stores].map(storeName).concat([...p.domains].filter(d => !/apple\.com|google\.com/.test(d))).slice(0, 5).join(" · "))}</td>
+      <td>${p.page_url ? `<a href="${esc(p.page_url)}" target="_blank" rel="noopener">Page ↗</a><br>` : ""}
+          ${p.page_id ? `<a href="${esc(libPageUrl(p.page_id))}" target="_blank" rel="noopener">All its ads ↗</a>` : ""}</td>
+    </tr>`).join("")}</tbody></table>`;
+
+  const card = (a, stopped) => {
+    const img = a.thumbnail ? `<img class="thumb" loading="lazy" referrerpolicy="no-referrer" src="${esc(a.thumbnail)}">` : `<div class="noimg">no preview</div>`;
+    const land = (a.links || [])[0];
+    const pick = stopped ? "" : `<input type="checkbox" class="pick" data-id="${esc(a.ad_id)}" ${SEL.has(a.ad_id) ? "checked" : ""} title="Select for download">`;
+    return `<div class="ad ${SEL.has(a.ad_id) && !stopped ? "sel" : ""}">${pick}${img}<div class="body">
+      <div><b>${esc(a.page_name)}</b>${a.app && DATA.mode === "app" ? ` <span class="badge">${esc(a.app)}</span>` : ""}</div>
+      <div class="meta">
+        ${stopped ? `<span class="badge stop">stopped</span>` : a.is_new ? `<span class="badge new">NEW</span>` : ""}
+        ${a.days_running != null ? `<span class="badge ${a.days_running >= 30 ? "long" : ""}">${a.days_running}d running</span>` : ""}
+        ${(a.videos || []).length ? `<span class="badge vid">video</span>` : ""}
+        ${a.versions > 1 ? `<span class="badge">${a.versions} versions</span>` : ""}
+        ${a.start_date ? "since " + esc(a.start_date) : ""}
+      </div>
+      ${a.title ? `<div><b>${esc(a.title)}</b></div>` : ""}
+      <div class="txt">${esc(a.text)}</div>
+      ${a.cta ? `<div class="meta">CTA: ${esc(a.cta)}</div>` : ""}
+      <div class="links">
+        <a href="${esc(a.ad_library_url)}" target="_blank" rel="noopener">View ad ↗</a>
+        ${land ? `<a href="${esc(land)}" target="_blank" rel="noopener" title="${esc(land)}">Landing page ↗</a>` : ""}
+        ${(a.videos || [])[0] ? `<a href="${esc(a.videos[0].url)}" target="_blank" rel="noopener">Video file ↗</a>` : ""}
+      </div></div></div>`;
+  };
+  $("#adsView").innerHTML = `<div class="grid">${ads.map(a => card(a)).join("")}</div>`;
+  document.querySelectorAll("#adsView .pick").forEach(cb => cb.onchange = () => {
+    cb.checked ? SEL.add(cb.dataset.id) : SEL.delete(cb.dataset.id);
+    cb.closest(".ad").classList.toggle("sel", cb.checked); updSel(); });
+  $("#selBar").classList.toggle("hidden", tab !== "ads");
+  $("#selAll").onclick = () => { ads.forEach(a => SEL.add(a.ad_id)); render(); };
+  updSel();
+  $("#stoppedView").innerHTML = `<div class="muted" style="margin-top:12px">Ads that were running at the previous check but are no longer active.</div><div class="grid">${(DATA.stopped || []).map(a => card(a, true)).join("")}</div>`;
+  $("#stoppedView").classList.toggle("hidden", tab !== "stopped");
+
+  document.querySelector(".appsTab").classList.toggle("hidden", !isApp);
+  $("#csvAppsBtn").classList.toggle("hidden", !isApp);
+  if (!isApp && tab === "apps") tab = "pages";
+  const runs = DATA.runs || [];
+  const prevRun = runs.length > 1 ? runs[runs.length - 2] : null;
+  const appRows = (DATA.apps || []).map(x => {
+    const name = x.app.name;
+    const own = DATA.ads.filter(a => a.app === name);
+    const l7 = own.filter(a => a.days_running != null && a.days_running <= 7).length;
+    const l30 = own.filter(a => a.days_running != null && a.days_running <= 30).length;
+    const prev = prevRun && prevRun.apps && name in prevRun.apps ? prevRun.apps[name] : null;
+    const change = prev == null ? null : x.ad_count - prev;
+    const pct = prev ? Math.round(100 * change / prev) : (prev === 0 && x.ad_count ? 100 : null);
+    const stopped = (DATA.stopped || []).filter(a => a.app === name).length;
+    const trend = runs.map(r => r.apps && name in r.apps ? r.apps[name] : null).filter(v => v != null);
+    let mom = "Steady", cls = "";
+    if (!x.ad_count) { mom = "No ads"; cls = ""; }
+    else if (prev != null) {
+      if ((pct >= 50 && change >= 5) || (prev === 0 && x.ad_count >= 5)) { mom = "Doubling down"; cls = "hot"; }
+      else if (pct >= 15 && change >= 2) { mom = "Growing"; cls = "up"; }
+      else if (pct <= -30) { mom = "Pulling back"; cls = "down"; }
+    } else {
+      const s7 = l7 / x.ad_count, s30 = l30 / x.ad_count;
+      if (l7 >= 10 && s7 >= 0.3) { mom = "Doubling down"; cls = "hot"; }
+      else if (l30 >= 5 && s30 >= 0.5) { mom = "Growing"; cls = "up"; }
+      else if (l30 === 0 && x.ad_count >= 5) { mom = "Old ads only"; cls = ""; }
+    }
+    return {...x, own, l7, l30, prev, change, pct, stopped, trend, mom, cls,
+      longest: Math.max(0, ...own.map(a => a.days_running || 0)),
+      videos: own.filter(a => (a.videos || []).length).length,
+      newSince: own.filter(a => a.is_new).length};
+  });
+  const momRank = {"Doubling down": 4, "Growing": 3, "Steady": 2, "Old ads only": 1, "Pulling back": 0, "No ads": -1};
+  const sortBy = window.APPSORT || "momentum";
+  appRows.sort((a, b) =>
+    sortBy === "ads" ? b.ad_count - a.ad_count :
+    sortBy === "l7" ? b.l7 - a.l7 :
+    sortBy === "change" ? (b.change ?? -1e9) - (a.change ?? -1e9) :
+    sortBy === "rank" ? (a.rank ?? 999) - (b.rank ?? 999) :
+    (momRank[b.mom] - momRank[a.mom]) || (b.l7 - a.l7) || (b.ad_count - a.ad_count));
+  const spark = vals => {
+    if (vals.length < 2) return '<span class="muted">–</span>';
+    const max = Math.max(...vals, 1), w = 80, h = 22;
+    const pts = vals.map((v, i) => `${(i * w / (vals.length - 1)).toFixed(1)},${(h - 2 - v / max * (h - 4)).toFixed(1)}`).join(" ");
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>`;
+  };
+  const fmtChange = x => x.change == null ? '<span class="muted">first check</span>' :
+    `<span style="color:${x.change > 0 ? "var(--good)" : x.change < 0 ? "#ff6b6b" : "var(--muted)"}">${x.change > 0 ? "+" : ""}${x.change}${x.pct != null ? ` (${x.pct > 0 ? "+" : ""}${x.pct}%)` : ""}</span>`;
+  const chartName = {topselling_free: "Top free", topgrossing: "Top grossing", topselling_paid: "Top paid"}[DATA.chart] || DATA.chart;
+  $("#appsView").innerHTML = `<div class="toolbar" style="margin-top:12px">
+      <span class="muted">${DATA.category ? `${esc(DATA.category_name)} · ${esc(chartName)} · source: ${esc(DATA.chart_source)} · ` : ""}${runs.length} check${runs.length === 1 ? "" : "s"} saved${prevRun ? ` · comparing with ${new Date(prevRun.at * 1000).toLocaleDateString()}` : " · Refresh later to see changes over time"}</span>
+      <div class="spacer"></div>
+      <label class="chk" style="padding:0">Sort by
+        <select id="appSort">
+          <option value="momentum">Who's doubling down</option><option value="l7">Most launched last 7 days</option>
+          <option value="change">Biggest increase since last check</option><option value="ads">Most active ads</option>
+          ${DATA.category ? '<option value="rank">Chart rank</option>' : ""}
+        </select></label>
+    </div>
+    <table><thead><tr>${DATA.category ? "<th>Rank</th>" : ""}<th>App</th><th>Momentum</th><th>Active app ads</th><th>Launched last 7d</th><th>Launched last 30d</th><th>Change since last check</th><th>New / stopped</th><th>Trend</th><th>Video ads</th><th>Pages</th><th>Links</th></tr></thead><tbody>${appRows.map(x => `<tr>
+      ${DATA.category ? `<td>#${x.rank}</td>` : ""}
+      <td><div class="pg">${x.app.icon ? `<img src="${esc(x.app.icon)}" referrerpolicy="no-referrer" style="border-radius:8px">` : ""}<div><b>${esc(x.app.name)}</b><div class="muted" style="font-size:12px">${esc(x.app.android_id || "")}</div></div></div></td>
+      <td><span class="mom ${x.cls}">${esc(x.mom)}</span></td>
+      <td><b>${x.ad_count}</b></td>
+      <td>${x.l7}${x.ad_count ? ` <span class="muted">(${Math.round(100 * x.l7 / x.ad_count)}%)</span>` : ""}</td>
+      <td>${x.l30}</td>
+      <td>${fmtChange(x)}</td>
+      <td>${prevRun ? `<span style="color:var(--good)">+${x.newSince}</span> / <span style="color:#ff6b6b">−${x.stopped}</span>` : '<span class="muted">–</span>'}</td>
+      <td>${spark(x.trend)}</td>
+      <td>${x.videos}</td><td>${x.pages_found}</td>
+      <td>${x.app.play_url ? `<a href="${esc(x.app.play_url)}" target="_blank" rel="noopener">Play ↗</a> · ` : ""}<a href="#" data-app="${esc(x.app.name)}" class="seeAds">See ads</a></td>
+    </tr>`).join("")}</tbody></table>
+    <div class="muted" style="font-size:12px;margin-top:10px">Doubling down = active ads up 50%+ since the last check, or (first check) 10+ ads with 30%+ of them launched in the last 7 days.
+    Growing = up 15%+, or half of its ads launched in the last 30 days. Pulling back = down 30%+. For fair comparisons, refresh with the same settings (Refresh does this automatically).</div>`;
+  $("#appSort").value = sortBy;
+  $("#appSort").onchange = e => { window.APPSORT = e.target.value; render(); };
+  document.querySelectorAll(".seeAds").forEach(a => a.onclick = ev => {
+    ev.preventDefault(); appFilter = a.dataset.app; tab = "ads";
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.tab === "ads")); render(); });
+  $("#appsView").classList.toggle("hidden", tab !== "apps");
+  $("#pagesView").classList.toggle("hidden", tab !== "pages");
+  $("#adsView").classList.toggle("hidden", tab !== "ads");
+}
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  tab = t.dataset.tab;
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  render();
+});
+["#filter", "#appOnly", "#sort", "#newOnly"].forEach(s => $(s).addEventListener("input", render));
+
+function csv(rows, cols) {
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return [cols.map(c => q(c[0])).join(","), ...rows.map(r => cols.map(c => q(c[1](r))).join(","))].join("\n");
+}
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + text], {type: "text/csv"}));
+  a.download = name; a.click();
+}
+
+const fname = s => (DATA?.query || "search").replace(/[^\w]+/g, "_").slice(0, 40);
+
+$("#csvAppsBtn").onclick = () => download(`${fname()}_apps.csv`, csv((DATA?.apps || []).map(x => ({...x,
+    longest: Math.max(0, ...DATA.ads.filter(a => a.app === x.app.name).map(a => a.days_running || 0))})), [
+  ["Chart rank", x => x.rank ?? ""], ["App", x => x.app.name], ["Package", x => x.app.android_id],
+  ["Active app ads", x => x.ad_count],
+  ["Launched last 7 days", x => DATA.ads.filter(a => a.app === x.app.name && a.days_running != null && a.days_running <= 7).length],
+  ["Launched last 30 days", x => DATA.ads.filter(a => a.app === x.app.name && a.days_running != null && a.days_running <= 30).length],
+  ["Active ads at previous check", x => { const r = DATA.runs || []; const p = r.length > 1 ? r[r.length - 2] : null; return p && p.apps ? (p.apps[x.app.name] ?? "") : ""; }],
+  ["Pages", x => x.pages_found], ["Longest running (days)", x => x.longest],
+  ["Words searched", x => (x.searched || []).map(s => `${s.word} (${s.app_ads})`).join("; ")], ["Play Store", x => x.app.play_url],
+]));
+$("#csvPages").onclick = () => download(`${fname()}_pages.csv`, csv(groupPages(filteredAds()), [
+  ["App", p => [...p.apps].join(", ")], ["Page name", p => p.page_name], ["Page ID", p => p.page_id], ["Page URL", p => p.page_url],
+  ["Active ads", p => p.ads], ["Longest running (days)", p => p.longest], ["Running since", p => p.oldest],
+  ["Platforms", p => [...p.platforms].join(", ")], ["Apps", p => [...p.stores].join(", ")],
+  ["Landing domains", p => [...p.domains].join(", ")], ["All ads in Ad Library", p => p.page_id ? libPageUrl(p.page_id) : ""],
+]));
+$("#csvAds").onclick = () => download(`${fname()}_ads.csv`, csv(filteredAds(), [
+  ["New since last check", a => a.is_new ? "yes" : ""], ["App", a => a.app || ""], ["Page name", a => a.page_name], ["Page URL", a => a.page_url], ["Ad ID", a => a.ad_id],
+  ["Ad Library link", a => a.ad_library_url], ["Start date", a => a.start_date], ["Days running", a => a.days_running],
+  ["Platforms", a => (a.platforms || []).join(", ")], ["Format", a => a.format], ["Versions", a => a.versions],
+  ["Title", a => a.title], ["Ad text", a => a.text], ["CTA", a => a.cta],
+  ["Landing page", a => (a.links || [])[0]], ["App store IDs", a => (a.store_ids || []).join(", ")],
+  ["Image", a => (a.images || [])[0]], ["Video", a => ((a.videos || [])[0] || {}).url],
+]));
+</script>
+</body>
+</html>
