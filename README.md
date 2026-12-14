@@ -126,9 +126,30 @@ last search loads straight away.
   If the tool stops working (Meta changes its site from time to time), send that folder or a
   screenshot of the error to get the code fixed.
 
+## Play Pulse sync (team use)
+
+`pulse_sync.py` scans Meta ads for the apps Play Pulse lists and uploads the counts to a private
+Cloudflare R2 bucket; the nightly Play Pulse build reads them into its "Meta ads" column. No scan data
+is ever written inside this repo (everything lives in `~/AdLibraryFinder-data/pulse/`).
+
+```
+.venv/bin/python pulse_sync.py --country IN --packages com.a.b,com.c.d --no-upload   # local test
+.venv/bin/python pulse_sync.py --dry-run --targets-file targets.json                 # show the queue
+bash scripts/pulse_sync.sh --country all --budget-min 75                             # real run (R2 keys from Keychain)
+```
+
+- Scans the stalest apps first, at most once every 6 days each, and stops starting new apps when the
+  time budget runs out. Progress is saved after every app, so a killed run resumes where it stopped.
+- If Facebook asks for login/verification the run stops and keeps everything scanned so far.
+- An export smaller than 90% of the last upload is not uploaded; the last good file stays.
+- Exits quietly if the web app is running a search, or if another sync is running.
+- Nightly schedule: see the comments in `launchd/com.alnico.adlib-pulse.plist`.
+
 ## Files
 
 - `start.sh` – sets up and starts the tool
 - `app.py` – the local web server
 - `scraper.py` – opens the Ad Library and reads the ads
 - `static/index.html` – the web page
+- `adstats.py` – the momentum rules (shared)
+- `pulse_sync.py`, `scripts/pulse_sync.sh`, `launchd/` – Play Pulse sync
