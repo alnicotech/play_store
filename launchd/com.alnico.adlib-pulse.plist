@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template. Replace REPO_DIR with the absolute path of this repo, then:
+       cp launchd/com.alnico.adlib-pulse.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.alnico.adlib-pulse.plist
+     To stop:  launchctl bootout gui/$(id -u)/com.alnico.adlib-pulse
+     No credentials belong in this file; uploads use the Mac's wrangler login. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.alnico.adlib-pulse</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>REPO_DIR/scripts/pulse_sync.sh</string>
+    <string>--country</string><string>all</string>
+    <string>--budget-min</string><string>120</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>30</integer></dict>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>StandardOutPath</key><string>/tmp/adlib-pulse.out</string>
+  <key>StandardErrorPath</key><string>/tmp/adlib-pulse.err</string>
+</dict>
+</plist>
