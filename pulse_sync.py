@@ -3,13 +3,16 @@ Play Pulse sync: scan Meta ads for the apps Play Pulse asks about, and hand the 
 
 Reads a target list (packages per country), scans the stalest apps first within a time budget,
 saves progress after every app, then writes ads_<CC>.json and (unless --no-upload) uploads it to
-the private R2 bucket that the nightly Play Pulse build reads.
+the private Cloudflare Workers KV namespace that the Play Pulse page reads (keys ads_IN / ads_US).
 
     python pulse_sync.py --country IN --packages com.a.b,com.c.d --no-upload     # quick local test
-    python pulse_sync.py --country all --budget-min 75                           # nightly run
+    python pulse_sync.py --country all --budget-min 120                          # nightly run
 
-R2 settings come from the environment (scripts/pulse_sync.sh reads them from the Keychain):
-R2_ENDPOINT, R2_BUCKET (default play-pulse-private), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+Targets: --packages, --targets-file, or (default) the Play Store top-free charts per category, which are the
+charts Play Pulse ranks, plus an optional private watchlist at ~/AdLibraryFinder-data/pulse/watchlist.json
+({"IN": ["com.a.b"], "US": [...]}, scanned first).
+
+Upload uses this Mac's wrangler login (npx wrangler login) and PULSE_KV_NAMESPACE_ID; no keys are stored here.
 
 Exit codes: 0 = finished (including "deferred" and "budget reached"), 1 = error, 2 = invalid arguments.
 """
@@ -40,7 +43,8 @@ PULSE_DIR = DATA_DIR / "pulse"
 LOG_DIR = PULSE_DIR / "logs"
 OUT_DIR = PULSE_DIR / "out"
 LOCK_FILE = PULSE_DIR / "lock"
-TARGETS_CACHE = PULSE_DIR / "targets.json"
+WATCHLIST = PULSE_DIR / "watchlist.json"
+CHART_TOP_N = {"IN": 15, "US": 5}   # apps per category taken from each country's top-free chart
 
 MAX_ADS = 200                 # per keyword search; n >= MAX_ADS means "capped"
 RESCAN_AFTER_DAYS = 6         # an app is not rescanned sooner than this
@@ -108,57 +112,68 @@ def ui_scan_running() -> bool:
 
 
 # --------------------------------------------------------------------------
-# R2 (S3 API via the aws CLI, so no extra Python dependency)
+# Upload: Cloudflare Workers KV via wrangler (uses this Mac's `wrangler login`)
 # --------------------------------------------------------------------------
 
-def _r2_cmd(*args) -> list:
-    endpoint = os.environ.get("R2_ENDPOINT")
-    if not endpoint:
-        raise RuntimeError("R2_ENDPOINT is not set")
-    return ["aws", "s3", *args, "--endpoint-url", endpoint, "--only-show-errors"]
-
-
-def r2_uri(key: str) -> str:
-    return f"s3://{os.environ.get('R2_BUCKET', 'play-pulse-private')}/{key}"
-
-
-def r2_get(key: str, dest: Path) -> bool:
-    env = {**os.environ, "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required"}
-    tmp = dest.with_suffix(dest.suffix + ".dl")
-    r = subprocess.run(_r2_cmd("cp", r2_uri(key), str(tmp)), capture_output=True, text=True, timeout=60, env=env)
+def kv_put(key: str, src: Path) -> None:
+    ns = os.environ.get("PULSE_KV_NAMESPACE_ID")
+    if not ns:
+        raise RuntimeError("PULSE_KV_NAMESPACE_ID is not set")
+    r = subprocess.run(["npx", "--yes", "wrangler@4", "kv", "key", "put", key, "--path", str(src),
+                        "--namespace-id", ns, "--remote"], capture_output=True, text=True, timeout=180)
     if r.returncode != 0:
-        log.warning("R2 download of %s failed: %s", key, r.stderr.strip()[:300])
-        return False
-    os.replace(tmp, dest)
-    return True
-
-
-def r2_put(src: Path, key: str) -> None:
-    env = {**os.environ, "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required"}
-    r = subprocess.run(_r2_cmd("cp", str(src), r2_uri(key), "--content-type", "application/json"),
-                       capture_output=True, text=True, timeout=120, env=env)
-    if r.returncode != 0:
-        raise RuntimeError(f"R2 upload of {key} failed: {r.stderr.strip()[:300]}")
+        raise RuntimeError(f"KV upload of {key} failed: {(r.stderr or r.stdout).strip()[-300:]}")
 
 
 # --------------------------------------------------------------------------
 # Targets and state
 # --------------------------------------------------------------------------
 
-def load_targets(args) -> dict:
+async def chart_targets(countries) -> dict:
+    """Top-free chart apps per Play category (cached per country per day) plus the private watchlist."""
+    from scraper import PLAY_CATEGORIES
+    today = f"{datetime.now(IST):%Y-%m-%d}"
+    out = {}
+    session = None
+    try:
+        for cc in countries:
+            cache = PULSE_DIR / f"targets_{cc}_{today}.json"
+            cached = read_json(cache, None)
+            if cached is None:
+                if session is None:
+                    session = await Session(headless=True).__aenter__()
+                best = {}
+                for cat in PLAY_CATEGORIES:
+                    ids, _ = await session.top_chart(cat, "topselling_free", CHART_TOP_N[cc], cc)
+                    for rank, pkg in enumerate(ids, 1):
+                        best[pkg] = min(best.get(pkg, 999), rank)
+                cached = [{"p": p, "pri": 2 if r <= 5 else 3 if r <= 10 else 4, "why": f"chart#{r}"}
+                          for p, r in best.items()]
+                if cached:
+                    write_json_atomic(cache, cached)
+                log.info("%s: %d chart targets from %d categories", cc, len(cached), len(PLAY_CATEGORIES))
+            watch = read_json(WATCHLIST, {}).get(cc) or []
+            out[cc] = [{"p": p, "pri": 1, "why": "watchlist"} for p in watch] + cached
+    finally:
+        if session is not None:
+            await session.__aexit__(None, None, None)
+    return out
+
+
+async def load_targets(args, countries) -> dict:
     """{country: [{"p": package, "pri": 1..4, ...}]}"""
     if args.packages:
         pkgs = [p.strip() for p in args.packages.split(",") if p.strip()]
         return {cc: [{"p": p, "pri": 1, "why": "manual"} for p in pkgs] for cc in COUNTRIES}
     if args.targets_file:
         data = read_json(Path(args.targets_file), None)
-    else:
-        if not args.no_upload and os.environ.get("R2_ENDPOINT"):
-            r2_get("targets/targets.json", TARGETS_CACHE)
-        data = read_json(TARGETS_CACHE, None)
-    if not data or data.get("schema") != TARGETS_SCHEMA:
-        raise RuntimeError("No valid targets list (pass --packages or --targets-file, or set up R2)")
-    return {cc: data.get(cc) or [] for cc in COUNTRIES}
+        if not data or data.get("schema") != TARGETS_SCHEMA:
+            raise RuntimeError(f"{args.targets_file} is not a valid targets file")
+        return {cc: data.get(cc) or [] for cc in COUNTRIES}
+    targets = await chart_targets(countries)
+    if not any(targets.values()):
+        raise RuntimeError("Could not get any target apps from the Play Store charts")
+    return {cc: targets.get(cc, []) for cc in COUNTRIES}
 
 
 def state_path(cc: str) -> Path:
@@ -289,13 +304,12 @@ def publish(cc: str, doc: dict, state: dict, upload: bool) -> None:
     write_json_atomic(out, doc)
     problem = validate(doc, state["last_upload_count"])
     if problem:
-        log.error("%s: not uploading (%s); the last good file stays in R2. Local copy: %s", cc, problem, out)
+        log.error("%s: not uploading (%s); the last good data stays live. Local copy: %s", cc, problem, out)
         return
     if not upload:
         log.info("%s: %d apps written to %s (upload skipped)", cc, len(doc["apps"]), out)
         return
-    r2_put(out, f"ads/ads_{cc}.json")
-    r2_put(out, f"ads/archive/{cc}/{datetime.now(IST):%Y-%m-%d}.json")
+    kv_put(f"ads_{cc}", out)
     state["last_upload_count"] = len(doc["apps"])
     write_json_atomic(state_path(cc), state)
     log.info("%s: uploaded %d apps", cc, len(doc["apps"]))
@@ -308,13 +322,13 @@ def publish(cc: str, doc: dict, state: dict, upload: bool) -> None:
 def parse_args(argv):
     ap = argparse.ArgumentParser(description="Scan Meta ads for Play Pulse target apps.")
     ap.add_argument("--country", default="all", choices=["IN", "US", "all"])
-    ap.add_argument("--budget-min", type=float, default=75, help="stop starting new apps after this many minutes")
+    ap.add_argument("--budget-min", type=float, default=120, help="stop starting new apps after this many minutes")
     ap.add_argument("--max-apps", type=int, default=0, help="scan at most this many apps per country (0 = no limit)")
     ap.add_argument("--packages", help="comma-separated package ids to scan instead of the targets list")
-    ap.add_argument("--targets-file", help="read targets from this local file instead of R2")
+    ap.add_argument("--targets-file", help="read targets from this local file instead of the Play charts")
     ap.add_argument("--force", action="store_true", help="rescan even apps scanned in the last 6 days")
     ap.add_argument("--dry-run", action="store_true", help="show what would be scanned, scan nothing")
-    ap.add_argument("--no-upload", action="store_true", help="never talk to R2; write files locally only")
+    ap.add_argument("--no-upload", action="store_true", help="write files locally only; do not upload to KV")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
     if args.budget_min <= 0 or args.max_apps < 0:
@@ -332,9 +346,9 @@ def setup_logging(verbose: bool) -> None:
 
 async def run(args) -> int:
     deadline = time.time() + args.budget_min * 60
-    targets = load_targets(args)
-    targets_meta = read_json(Path(args.targets_file), {}) if args.targets_file else read_json(TARGETS_CACHE, {})
     countries = COUNTRIES if args.country == "all" else (args.country,)
+    targets = await load_targets(args, countries)
+    targets_meta = read_json(Path(args.targets_file), {}) if args.targets_file else {"generated_at": now_iso()}
     login_wall = False
     for cc in countries:
         state = load_state(cc)

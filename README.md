@@ -129,15 +129,17 @@ last search loads straight away.
 ## Play Pulse sync (team use)
 
 `pulse_sync.py` scans Meta ads for the apps Play Pulse lists and uploads the counts to a private
-Cloudflare R2 bucket; the nightly Play Pulse build reads them into its "Meta ads" column. No scan data
+Cloudflare Workers KV namespace; the Play Pulse page reads them into its "Meta ads" column. No scan data
 is ever written inside this repo (everything lives in `~/AdLibraryFinder-data/pulse/`).
 
 ```
 .venv/bin/python pulse_sync.py --country IN --packages com.a.b,com.c.d --no-upload   # local test
-.venv/bin/python pulse_sync.py --dry-run --targets-file targets.json                 # show the queue
-bash scripts/pulse_sync.sh --country all --budget-min 75                             # real run (R2 keys from Keychain)
+.venv/bin/python pulse_sync.py --country IN --dry-run                                # show the queue (Play charts)
+bash scripts/pulse_sync.sh --country all --budget-min 120                            # real run (uses `npx wrangler login`)
 ```
 
+- Targets: the Play Store top-free charts (top 15 per category in India, top 5 in the US) plus an optional
+  private watchlist at `~/AdLibraryFinder-data/pulse/watchlist.json`.
 - Scans the stalest apps first, at most once every 6 days each, and stops starting new apps when the
   time budget runs out. Progress is saved after every app, so a killed run resumes where it stopped.
 - If Facebook asks for login/verification the run stops and keeps everything scanned so far.

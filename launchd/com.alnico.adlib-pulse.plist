@@ -4,7 +4,7 @@
        cp launchd/com.alnico.adlib-pulse.plist ~/Library/LaunchAgents/
        launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.alnico.adlib-pulse.plist
      To stop:  launchctl bootout gui/$(id -u)/com.alnico.adlib-pulse
-     No credentials belong in this file; scripts/pulse_sync.sh reads them from the Keychain. -->
+     No credentials belong in this file; uploads use the Mac's wrangler login. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.alnico.adlib-pulse</string>
@@ -13,7 +13,7 @@
     <string>/bin/bash</string>
     <string>REPO_DIR/scripts/pulse_sync.sh</string>
     <string>--country</string><string>all</string>
-    <string>--budget-min</string><string>75</string>
+    <string>--budget-min</string><string>120</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>1</integer><key>Minute</key><integer>30</integer></dict>
